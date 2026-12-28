@@ -41,6 +41,11 @@ public class PublicKey: BaseKey {}
 /// The class describing a pre-shared key used by WireGuard.
 public class PreSharedKey: BaseKey {}
 
+/// A symmetric key for the peer's relay path, independent of its preshared key.
+public final class RelayKey: BaseKey {
+    static let zero = RelayKey(rawValue: Data(repeating: 0, count: Int(WG_KEY_LEN)))!
+}
+
 /// The base key implementation. Should not be used directly.
 public class BaseKey: RawRepresentable, Equatable, Hashable {
     /// Raw key representation
@@ -77,6 +82,7 @@ public class BaseKey: RawRepresentable, Equatable, Hashable {
 
     /// Initialize the key with hex representation
     public convenience init?(hexKey: String) {
+        guard hexKey.utf8.count == Int(WG_KEY_LEN_HEX) - 1 else { return nil }
         var bytes = Data(repeating: 0, count: Int(WG_KEY_LEN))
         let success = bytes.withUnsafeMutableBytes { (bufferPointer: UnsafeMutableRawBufferPointer) -> Bool in
             return key_from_hex(bufferPointer.baseAddress!.assumingMemoryBound(to: UInt8.self), hexKey)
@@ -90,6 +96,7 @@ public class BaseKey: RawRepresentable, Equatable, Hashable {
 
     /// Initialize the key with base64 representation
     public convenience init?(base64Key: String) {
+        guard base64Key.utf8.count == Int(WG_KEY_LEN_BASE64) - 1 else { return nil }
         var bytes = Data(repeating: 0, count: Int(WG_KEY_LEN))
         let success = bytes.withUnsafeMutableBytes { (bufferPointer: UnsafeMutableRawBufferPointer) -> Bool in
             return key_from_base64(bufferPointer.baseAddress!.assumingMemoryBound(to: UInt8.self), base64Key)

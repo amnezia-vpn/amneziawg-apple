@@ -27,6 +27,8 @@ extension TunnelConfiguration {
         case peerHasNoPublicKey
         case peerHasInvalidPublicKey(String)
         case peerHasInvalidPreSharedKey(String)
+        case peerHasInvalidRelayKey
+        case peerHasInvalidRelayPath
         case peerHasInvalidAllowedIP(String)
         case peerHasInvalidEndpoint(String)
         case peerHasInvalidPersistentKeepAlive(String)
@@ -105,7 +107,7 @@ extension TunnelConfiguration {
                         "randomtrailers",
                         "disablecookies",
                     ]
-                    let peerSectionKeys: Set<String> = ["publickey", "presharedkey", "allowedips", "endpoint", "persistentkeepalive"]
+                    let peerSectionKeys: Set<String> = ["publickey", "presharedkey", "relaykey", "relaypath", "allowedips", "endpoint", "persistentkeepalive"]
                     if parserState == .inInterfaceSection {
                         guard interfaceSectionKeys.contains(key) else {
                             throw ParseError.interfaceHasUnrecognizedKey(keyWithCase)
@@ -257,6 +259,12 @@ extension TunnelConfiguration {
             output.append("PublicKey = \(peer.publicKey.base64Key)\n")
             if let preSharedKey = peer.preSharedKey?.base64Key {
                 output.append("PresharedKey = \(preSharedKey)\n")
+            }
+            if let relayKey = peer.relayKey {
+                output.append("RelayKey = \(relayKey.base64Key)\n")
+            }
+            if let relayPath = peer.relayPath {
+                output.append("RelayPath = \(relayPath.hex)\n")
             }
             if !peer.allowedIPs.isEmpty {
                 let allowedIPsString = peer.allowedIPs.map { $0.stringRepresentation }.joined(separator: ", ")
@@ -431,6 +439,14 @@ extension TunnelConfiguration {
                 throw ParseError.peerHasInvalidPreSharedKey(preSharedKeyString)
             }
             peer.preSharedKey = preSharedKey
+        }
+        if let value = attributes["relaykey"] {
+            guard let relayKey = RelayKey(base64Key: value) else { throw ParseError.peerHasInvalidRelayKey }
+            peer.relayKey = relayKey
+        }
+        if let value = attributes["relaypath"] {
+            guard let relayPath = RelayPath(hex: value) else { throw ParseError.peerHasInvalidRelayPath }
+            peer.relayPath = relayPath
         }
         if let allowedIPsString = attributes["allowedips"] {
             var allowedIPs = [IPAddressRange]()

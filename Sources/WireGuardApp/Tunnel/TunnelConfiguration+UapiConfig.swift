@@ -42,7 +42,7 @@ extension TunnelConfiguration {
             }
 
             let interfaceSectionKeys: Set<String> = ["private_key", "listen_port", "fwmark"]
-            let peerSectionKeys: Set<String> = ["public_key", "preshared_key", "allowed_ip", "endpoint", "persistent_keepalive_interval", "last_handshake_time_sec", "last_handshake_time_nsec", "rx_bytes", "tx_bytes", "protocol_version"]
+            let peerSectionKeys: Set<String> = ["public_key", "preshared_key", "relay_key", "relay_path", "allowed_ip", "endpoint", "persistent_keepalive_interval", "last_handshake_time_sec", "last_handshake_time_nsec", "rx_bytes", "tx_bytes", "protocol_version"]
 
             if parserState == .inInterfaceSection {
                 // Ignore unrecognized keys from runtime config (forward compatibility).
@@ -150,6 +150,14 @@ extension TunnelConfiguration {
             if accumulator != 0 {
                 peer.preSharedKey = preSharedKey
             }
+        }
+        if let value = attributes["relay_key"] {
+            guard let relayKey = RelayKey(hexKey: value) else { throw ParseError.peerHasInvalidRelayKey }
+            peer.relayKey = relayKey
+        }
+        if let value = attributes["relay_path"] {
+            guard let relayPath = RelayPath(hex: value) else { throw ParseError.peerHasInvalidRelayPath }
+            peer.relayPath = relayPath
         }
         if let allowedIPsString = attributes["allowed_ip"] {
             var allowedIPs = [IPAddressRange]()

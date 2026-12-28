@@ -24,11 +24,7 @@ class TunnelDetailTableViewController: UITableViewController {
         .rejectAfterTime, .keepaliveTimeout, .maxHandshakeAttempts, .randomTrailers, .disableCookies
     ]
 
-    static let peerFields: [TunnelViewModel.PeerField] = [
-        .publicKey, .preSharedKey, .endpoint,
-        .allowedIPs, .persistentKeepAlive,
-        .rxBytes, .txBytes, .lastHandshakeTime
-    ]
+    static let peerFields = TunnelViewModel.peerDetailFields
 
     static let onDemandFields: [ActivateOnDemandViewModel.OnDemandField] = [
         .onDemand, .ssid
@@ -431,13 +427,7 @@ extension TunnelDetailTableViewController {
         let field = visiblePeerFields[indexPath.row]
         let cell: KeyValueCell = tableView.dequeueReusableCell(for: indexPath)
         cell.key = field.localizedUIString
-        if field == .persistentKeepAlive {
-            cell.value = tr(format: "tunnelPeerPersistentKeepaliveValue (%@)", peerData[field])
-        } else if field == .preSharedKey {
-            cell.value = tr("tunnelPeerPresharedKeyEnabled")
-        } else {
-            cell.value = peerData[field]
-        }
+        cell.value = field.detailValue(peerData[field])
         return cell
     }
 

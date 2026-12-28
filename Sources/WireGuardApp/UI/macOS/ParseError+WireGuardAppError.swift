@@ -35,6 +35,10 @@ extension TunnelConfiguration.ParseError: WireGuardAppError {
             return (tr("macAlertPublicKeyInvalid"), tr("alertInvalidPeerMessagePublicKeyInvalid"))
         case .peerHasInvalidPreSharedKey:
             return (tr("macAlertPreSharedKeyInvalid"), tr("alertInvalidPeerMessagePreSharedKeyInvalid"))
+        case .peerHasInvalidRelayKey:
+            return (tr("alertInvalidPeerTitle"), tr("alertInvalidPeerMessageRelayKeyInvalid"))
+        case .peerHasInvalidRelayPath:
+            return (tr("alertInvalidPeerTitle"), tr("alertInvalidPeerMessageRelayPathInvalid"))
         case .peerHasInvalidAllowedIP(let value):
             return (tr(format: "macAlertAllowedIPInvalid (%@)", value), tr("alertInvalidPeerMessageAllowedIPsInvalid"))
         case .peerHasInvalidEndpoint(let value):

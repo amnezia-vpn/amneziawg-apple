@@ -16,6 +16,9 @@ public enum WireGuardAdapterError: Error {
     /// Failure to perform an operation in such state.
     case invalidState
 
+    /// Two peers have the same public key.
+    case duplicatePeerPublicKey
+
     /// Failure to resolve endpoints.
     case dnsResolution([DNSResolutionError])
 
@@ -183,7 +186,7 @@ public class WireGuardAdapter {
     ///   - tunnelConfiguration: tunnel configuration.
     ///   - completionHandler: completion handler.
     public func start(tunnelConfiguration: TunnelConfiguration, completionHandler: @escaping (WireGuardAdapterError?) -> Void) {
-        workQueue.async {
+        workQueue.async { [self, tunnelConfiguration = TunnelConfiguration(copying: tunnelConfiguration)] in
             guard case .stopped = self.state else {
                 completionHandler(.invalidState)
                 return
@@ -252,7 +255,7 @@ public class WireGuardAdapter {
     ///   - tunnelConfiguration: tunnel configuration.
     ///   - completionHandler: completion handler.
     public func update(tunnelConfiguration: TunnelConfiguration, completionHandler: @escaping (WireGuardAdapterError?) -> Void) {
-        workQueue.async {
+        workQueue.async { [tunnelConfiguration = TunnelConfiguration(copying: tunnelConfiguration)] in
             if case .stopped = self.state {
                 completionHandler(.invalidState)
                 return
@@ -409,6 +412,9 @@ public class WireGuardAdapter {
     /// - Throws: an error of type `WireGuardAdapterError`.
     /// - Returns: an instance of type `PacketTunnelSettingsGenerator`.
     private func makeSettingsGenerator(with tunnelConfiguration: TunnelConfiguration) throws -> PacketTunnelSettingsGenerator {
+        guard tunnelConfiguration.hasUniquePeerKeys else {
+            throw WireGuardAdapterError.duplicatePeerPublicKey
+        }
         return PacketTunnelSettingsGenerator(
             tunnelConfiguration: tunnelConfiguration,
             resolvedEndpoints: try self.resolvePeers(for: tunnelConfiguration)

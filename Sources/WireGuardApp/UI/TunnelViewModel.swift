@@ -89,6 +89,9 @@ class TunnelViewModel {
     enum PeerField: CaseIterable {
         case publicKey
         case preSharedKey
+        case relayKey
+        case relayPath
+        case relayStatus
         case endpoint
         case persistentKeepAlive
         case allowedIPs
@@ -102,6 +105,9 @@ class TunnelViewModel {
             switch self {
             case .publicKey: return tr("tunnelPeerPublicKey")
             case .preSharedKey: return tr("tunnelPeerPreSharedKey")
+            case .relayKey: return tr("tunnelPeerRelayKey")
+            case .relayPath: return tr("tunnelPeerRelayPath")
+            case .relayStatus: return tr("tunnelPeerRelayStatus")
             case .endpoint: return tr("tunnelPeerEndpoint")
             case .persistentKeepAlive: return tr("tunnelPeerPersistentKeepalive")
             case .allowedIPs: return tr("tunnelPeerAllowedIPs")
@@ -112,7 +118,24 @@ class TunnelViewModel {
             case .deletePeer: return tr("deletePeerButtonTitle")
             }
         }
+
+        func detailValue(_ value: String) -> String {
+            switch self {
+            case .preSharedKey, .relayKey:
+                return tr("tunnelPeerPresharedKeyEnabled")
+            case .persistentKeepAlive:
+                return tr(format: "tunnelPeerPersistentKeepaliveValue (%@)", value)
+            default:
+                return value
+            }
+        }
     }
+
+    // Both detail screens and their live updates use the status in place of the relay key.
+    static let peerDetailFields: [PeerField] = [
+        .publicKey, .preSharedKey, .relayStatus, .relayPath, .endpoint,
+        .allowedIPs, .persistentKeepAlive, .rxBytes, .txBytes, .lastHandshakeTime
+    ]
 
     static let peerFieldsWithControl: Set<PeerField> = [
         .excludePrivateIPs, .deletePeer
@@ -602,6 +625,18 @@ class TunnelViewModel {
             if let preSharedKey = config.preSharedKey?.base64Key {
                 scratchpad[.preSharedKey] = preSharedKey
             }
+            scratchpad[.relayKey] = config.relayKey?.base64Key
+            scratchpad[.relayPath] = config.relayPath?.hex
+            switch (config.relayKey, config.relayPath) {
+            case (.some, .some):
+                scratchpad[.relayStatus] = tr("tunnelPeerRelayEnabled")
+            case (.some, nil):
+                scratchpad[.relayStatus] = tr("tunnelPeerRelayMissingPath")
+            case (nil, .some):
+                scratchpad[.relayStatus] = tr("tunnelPeerRelayMissingKey")
+            case (nil, nil):
+                break
+            }
             if !config.allowedIPs.isEmpty {
                 scratchpad[.allowedIPs] = config.allowedIPs.map { $0.stringRepresentation }.joined(separator: ", ")
             }
@@ -644,6 +679,22 @@ class TunnelViewModel {
                 } else {
                     fieldsWithError.insert(.preSharedKey)
                     errorMessages.append(tr("alertInvalidPeerMessagePreSharedKeyInvalid"))
+                }
+            }
+            if let value = scratchpad[.relayKey] {
+                if let relayKey = RelayKey(base64Key: value) {
+                    config.relayKey = relayKey
+                } else {
+                    fieldsWithError.insert(.relayKey)
+                    errorMessages.append(tr("alertInvalidPeerMessageRelayKeyInvalid"))
+                }
+            }
+            if let value = scratchpad[.relayPath] {
+                if let relayPath = RelayPath(hex: value) {
+                    config.relayPath = relayPath
+                } else {
+                    fieldsWithError.insert(.relayPath)
+                    errorMessages.append(tr("alertInvalidPeerMessageRelayPathInvalid"))
                 }
             }
             if let allowedIPsString = scratchpad[.allowedIPs] {
@@ -750,7 +801,7 @@ class TunnelViewModel {
             }
             let otherScratchPad = PeerData.createScratchPad(from: other)
             var changes = [PeerField: Changes.FieldChange]()
-            for field in PeerField.allCases {
+            for field in TunnelViewModel.peerDetailFields {
                 switch (scratchpad[field] ?? "", otherScratchPad[field] ?? "") {
                 case ("", ""):
                     break
@@ -760,10 +811,11 @@ class TunnelViewModel {
                     changes[field] = .removed
                 case (let this, let other):
                     if this != other {
-                        changes[field] = .modified(newValue: other)
+                        changes[field] = .modified(newValue: field.detailValue(other))
                     }
                 }
             }
+            validatedConfiguration = other
             scratchpad = otherScratchPad
             return changes
         }
