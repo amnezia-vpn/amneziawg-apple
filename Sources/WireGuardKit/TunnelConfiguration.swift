@@ -13,11 +13,19 @@ public final class TunnelConfiguration {
         self.peers = peers
         self.name = name
 
-        let peerPublicKeysArray = peers.map { $0.publicKey }
-        let peerPublicKeysSet = Set<PublicKey>(peerPublicKeysArray)
-        if peerPublicKeysArray.count != peerPublicKeysSet.count {
+        if !hasUniquePeerKeys {
             fatalError("Two or more peers cannot have the same public key")
         }
+    }
+
+    init(copying configuration: TunnelConfiguration) {
+        name = configuration.name
+        interface = configuration.interface
+        peers = configuration.peers
+    }
+
+    var hasUniquePeerKeys: Bool {
+        Set(peers.map(\.publicKey)).count == peers.count
     }
 }
 

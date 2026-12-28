@@ -44,7 +44,7 @@ class TunnelEditTableViewController: UITableViewController {
     ]
 
     let peerFields: [TunnelViewModel.PeerField] = [
-        .publicKey, .preSharedKey, .endpoint,
+        .publicKey, .preSharedKey, .relayKey, .relayPath, .endpoint,
         .allowedIPs, .excludePrivateIPs, .persistentKeepAlive,
         .deletePeer
     ]
@@ -378,6 +378,12 @@ extension TunnelEditTableViewController {
         case .preSharedKey, .endpoint:
             cell.placeholderText = tr("tunnelEditPlaceholderTextOptional")
             cell.keyboardType = .default
+        case .relayKey:
+            cell.placeholderText = tr("tunnelEditPlaceholderTextRelayKey")
+            cell.keyboardType = .asciiCapable
+        case .relayPath:
+            cell.placeholderText = tr("tunnelEditPlaceholderTextRelayPath")
+            cell.keyboardType = .asciiCapable
         case .allowedIPs:
             cell.placeholderText = tr("tunnelEditPlaceholderTextOptional")
             cell.keyboardType = .numbersAndPunctuation
@@ -386,7 +392,7 @@ extension TunnelEditTableViewController {
             cell.keyboardType = .numbersAndPunctuation
         case .excludePrivateIPs, .deletePeer:
             cell.keyboardType = .default
-        case .rxBytes, .txBytes, .lastHandshakeTime:
+        case .relayStatus, .rxBytes, .txBytes, .lastHandshakeTime:
             fatalError()
         }
 

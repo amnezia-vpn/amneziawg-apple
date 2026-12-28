@@ -125,14 +125,18 @@ class PacketTunnelSettingsGenerator {
         if let disableCookies = tunnelConfiguration.interface.disableCookies, !disableCookies.isEmpty {
             wgSettings.append("disable_cookies=\(Self.uapiBool(disableCookies))\n")
         }
-        if !tunnelConfiguration.peers.isEmpty {
-            wgSettings.append("replace_peers=true\n")
-        }
+        wgSettings.append("replace_peers=true\n")
         assert(tunnelConfiguration.peers.count == resolvedEndpoints.count)
         for (peer, resolvedEndpoint) in zip(self.tunnelConfiguration.peers, self.resolvedEndpoints) {
             wgSettings.append("public_key=\(peer.publicKey.hexKey)\n")
             if let preSharedKey = peer.preSharedKey?.hexKey {
                 wgSettings.append("preshared_key=\(preSharedKey)\n")
+            }
+            if let relayKey = peer.relayKey {
+                wgSettings.append("relay_key=\(relayKey.hexKey)\n")
+            }
+            if let relayPath = peer.relayPath {
+                wgSettings.append("relay_path=\(relayPath.hex)\n")
             }
 
             let result = resolvedEndpoint.map(Self.reresolveEndpoint)
